@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Báo cáo chất lượng dữ liệu CTĐT</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2430; --muted:#5d6b7c; --line:#dde2e8;
+          --bad:#b42318; --bad-bg:#fde8e6; --ok:#0b7a3e; --ok-bg:#e1f5e9;
+          --warn:#8a5a00; --warn-bg:#fff3d6; --accent:#1d5fd1; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#12161c; --card:#1b212a; --text:#e6e9ee; --muted:#9aa6b4; --line:#2e3744;
+            --bad:#ff8a80; --bad-bg:#3a1b19; --ok:#6fdc9a; --ok-bg:#16301f;
+            --warn:#f2c46b; --warn-bg:#3a2f12; --accent:#7aa8ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width:1000px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:20px; margin:0 0 4px; }
+  h2 { font-size:16px; margin:28px 0 10px; }
+  .meta { color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .banner { border-radius:10px; padding:16px 18px; margin-bottom:8px; }
+  .banner b { font-size:20px; display:block; }
+  .banner.bad { background:var(--bad-bg); color:var(--bad); }
+  .banner.ok  { background:var(--ok-bg);  color:var(--ok); }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  th,td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); background:var(--bg); }
+  tr:last-child td { border-bottom:0; }
+  td.num, th.num { text-align:right; white-space:nowrap; }
+  .scroll { overflow-x:auto; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:600; }
+  .tag.chan { background:var(--bad-bg); color:var(--bad); }
+  .tag.canh_bao { background:var(--warn-bg); color:var(--warn); }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+  select,input,button { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--text); }
+  button { cursor:pointer; background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.ghost { background:var(--card); color:var(--text); border-color:var(--line); }
+  tr.click { cursor:pointer; } tr.click:hover td { background:var(--bg); }
+  .empty { padding:20px; text-align:center; color:var(--muted); }
+  code { font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Báo cáo chất lượng dữ liệu — module Chương trình đào tạo</h1>
+  <div class="meta" id="meta"></div>
+  <div class="banner" id="banner"></div>
+
+  <h2>Tổng hợp theo đơn vị</h2>
+  <div class="scroll"><table id="tongHop"></table></div>
+
+  <h2>Chi tiết lỗi</h2>
+  <div class="bar">
+    <label>Đơn vị <select id="fDonVi"></select></label>
+    <label>Mức <select id="fMuc">
+      <option value="">Tất cả</option><option value="chan">Chặn</option><option value="canh_bao">Cảnh báo</option>
+    </select></label>
+    <input id="fTim" type="search" placeholder="Tìm theo khóa hoặc mô tả…" size="26">
+    <button class="ghost" id="bXoa">Xóa lọc</button>
+    <button id="bXuat">Xuất CSV (theo bộ lọc)</button>
+  </div>
+  <div class="scroll"><table id="chiTiet"></table></div>
+  <div class="meta" id="dem"></div>
+</main>
+
+<script>
+const DATA = /*__DATA__*/null;
+const $ = id => document.getElementById(id);
+const NHAN = { chan: "Chặn", canh_bao: "Cảnh báo" };
+
+function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; }
+
+function dungKhung() {
+  $("meta").textContent = "Module: " + DATA.meta.module + " · Schema: " + DATA.meta.schema +
+                          " · Chạy lúc: " + DATA.meta.thoi_gian;
+  const chan = DATA.loi.filter(r => r.muc === "chan").length;
+  const cb = DATA.loi.length - chan;
+  const b = $("banner");
+  b.className = "banner " + (chan ? "bad" : "ok");
+  b.replaceChildren(
+    el("b", chan ? "BỊ CHẶN ĐÓNG GÓI" : "ĐƯỢC PHÉP ĐÓNG GÓI"),
+    el("span", chan
+      ? "Còn " + chan + " lỗi chặn và " + cb + " cảnh báo. Phải sửa hết lỗi chặn trước khi đóng gói."
+      : (cb ? "Không có lỗi chặn. Có " + cb + " cảnh báo, không chặn đóng gói."
+            : "Không phát hiện lỗi nào."))
+  );
+  const dv = [...new Set(DATA.loi.map(r => r.don_vi))].sort();
+  $("fDonVi").replaceChildren(new Option("Tất cả", ""), ...dv.map(d => new Option(d, d)));
+}
+
+function veTongHop() {
+  const m = {};
+  DATA.loi.forEach(r => { (m[r.don_vi] ??= { chan: 0, canh_bao: 0 })[r.muc]++; });
+  const t = $("tongHop"); t.replaceChildren();
+  const h = el("tr"); ["Đơn vị", "Lỗi chặn", "Cảnh báo", "Tổng"].forEach((x, i) => { const th = el("th", x); if (i) th.className = "num"; h.append(th); });
+  t.append(h);
+  const dvs = Object.keys(m).sort();
+  if (!dvs.length) { const tr = el("tr"); const td = el("td", "Không có lỗi nào để tổng hợp.", "empty"); td.colSpan = 4; tr.append(td); t.append(tr); return; }
+  dvs.forEach(d => {
+    const tr = el("tr", undefined, "click"); tr.title = "Bấm để lọc theo đơn vị này";
+    tr.append(el("td", d), el("td", m[d].chan, "num"), el("td", m[d].canh_bao, "num"), el("td", m[d].chan + m[d].canh_bao, "num"));
+    tr.onclick = () => { $("fDonVi").value = d; veChiTiet(); $("chiTiet").scrollIntoView({ behavior: "smooth" }); };
+    t.append(tr);
+  });
+}
+
+function locHienTai() {
+  const dv = $("fDonVi").value, mu = $("fMuc").value, q = $("fTim").value.trim().toLowerCase();
+  return DATA.loi.filter(r => (!dv || r.don_vi === dv) && (!mu || r.muc === mu) &&
+    (!q || (r.khoa_nghiep_vu + " " + r.mo_ta).toLowerCase().includes(q)));
+}
+
+function veChiTiet() {
+  const rows = locHienTai(), t = $("chiTiet"); t.replaceChildren();
+  const h = el("tr"); ["Bảng", "Khóa nghiệp vụ", "Nhóm luật", "Mức", "Đơn vị", "Mô tả"].forEach(x => h.append(el("th", x))); t.append(h);
+  if (!rows.length) { const tr = el("tr"); const td = el("td", DATA.loi.length ? "Không có dòng nào khớp bộ lọc." : "Không phát hiện lỗi nào.", "empty"); td.colSpan = 6; tr.append(td); t.append(tr); }
+  rows.forEach(r => {
+    const tr = el("tr"), m = el("td"), tag = el("span", NHAN[r.muc] || r.muc, "tag " + r.muc); m.append(tag);
+    const k = el("td"); k.append(el("code", r.khoa_nghiep_vu));
+    tr.append(el("td", r.bang), k, el("td", r.nhom_luat), m, el("td", r.don_vi), el("td", r.mo_ta));
+    t.append(tr);
+  });
+  $("dem").textContent = "Hiển thị " + rows.length + " / " + DATA.loi.length + " dòng lỗi.";
+}
+
+function xuatCSV() {
+  const cot = ["bang", "khoa_nghiep_vu", "nhom_luat", "muc", "don_vi", "mo_ta"];
+  const q = s => '"' + String(s ?? "").replace(/"/g, '""') + '"';
+  const dong = [cot.join(",")].concat(locHienTai().map(r => cot.map(c => q(r[c])).join(",")));
+  const blob = new Blob(["\uFEFF" + dong.join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "bao_cao_loi_" + DATA.meta.module + ".csv";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+["fDonVi", "fMuc"].forEach(id => $(id).onchange = veChiTiet);
+$("fTim").oninput = veChiTiet;
+$("bXoa").onclick = () => { $("fDonVi").value = ""; $("fMuc").value = ""; $("fTim").value = ""; veChiTiet(); };
+$("bXuat").onclick = xuatCSV;
+dungKhung(); veTongHop(); veChiTiet();
+</script>
+</body>
+</html>

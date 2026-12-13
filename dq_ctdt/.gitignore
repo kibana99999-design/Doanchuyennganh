@@ -1,0 +1,28 @@
+# Môi trường và tệp sinh ra khi chạy
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.idea/
+.vscode/
+
+# Kết quả chạy ở thư mục gốc (bằng chứng đã lưu riêng trong evidence/)
+/bao_cao_*.csv
+/bao_cao_*.html
+/lan*.csv
+/x.csv
+/goi_dau_ra/
+/tmp_rules/
+
+# Dữ liệu thật và tệp nén: KHÔNG đưa vào repo (SRS DR-04)
+/data*.csv
+*.zip
+
+# Word temp files and draft report
+~$*
+~WRL*.tmp
+*.tmp
+BCGK_*.docx
+/gitignore.txt
+
+/hemis_ctdt/data*.csv

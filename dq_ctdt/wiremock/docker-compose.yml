@@ -1,0 +1,5 @@
+services:
+  wiremock:
+    image: wiremock/wiremock:3.9.1   # cùng bản với mẫu N02; [CẦN KIỂM CHỨNG] phiên bản ổn định tại thời điểm làm
+    ports: ["8089:8080"]
+    volumes: ["./mappings:/home/wiremock/mappings"]

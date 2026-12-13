@@ -1,0 +1,15 @@
+{
+  "priority": 1,
+  "request": {
+    "method": "POST",
+    "url": "/hemis/goi-ctdt",
+    "bodyPatterns": [
+      { "matchesJsonPath": "$.chuong_trinh_dao_tao" }
+    ]
+  },
+  "response": {
+    "status": 202,
+    "headers": { "Content-Type": "application/json" },
+    "jsonBody": { "da_nhan": true }
+  }
+}

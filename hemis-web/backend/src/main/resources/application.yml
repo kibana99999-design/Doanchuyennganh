@@ -1,0 +1,37 @@
+server:
+  port: 8081
+
+spring:
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
+# Cấu hình gọi dq.py (IF-01). Mọi giá trị đều ghi đè được bằng biến môi trường.
+dq:
+  # Python của .venv đã cài psycopg
+  python: "${DQ_PYTHON:E:/doanchuyennganh/dq_ctdt/.venv/Scripts/python.exe}"
+  # Thư mục chứa dq.py, rules, rules_hemis
+  thu-muc-du-an: "${DQ_THU_MUC_DU_AN:E:/doanchuyennganh/dq_ctdt}"
+  timeout-giay: 120
+  # Giao diện chỉ gửi mã nguồn (lab, hemis-sach, hemis-sai); chuỗi kết nối nằm ở đây, không nhận từ client.
+  # Cả ba cùng DB e2_lab trong container e2lab (giống README). Đổi bằng DQ_DSN nếu dùng cổng/DB khác.
+  co-so-du-lieu:
+    lab:
+      nhan: "Lab: CTĐT mẫu (schema e2_lab, bộ đang nạp)"
+      dsn: "${DQ_DSN_LAB:host=localhost port=5433 user=postgres password=lab dbname=e2_lab}"
+      module: ctdt
+      schema: e2_lab
+      rules: rules
+    hemis-sach:
+      nhan: "HEMIS thật (bảng public, 136 dòng)"
+      dsn: "${DQ_DSN_HEMIS:host=localhost port=5433 user=postgres password=lab dbname=hemis_real}"
+      module: ctdt_hemis
+      schema: public
+      rules: rules_hemis
+    hemis-sai:
+      nhan: "HEMIS bộ sai (schema e2_hemis_sai)"
+      dsn: "${DQ_DSN_HEMIS:host=localhost port=5433 user=postgres password=lab dbname=hemis_real}"
+      module: ctdt_hemis
+      schema: "e2_hemis_sai,public"
+      rules: rules_hemis

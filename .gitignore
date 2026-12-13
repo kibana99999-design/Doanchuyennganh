@@ -1,0 +1,10 @@
+﻿.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+target/
+dist/
+goi_dau_ra/
+khoa_aes.txt
+*.enc
+.env

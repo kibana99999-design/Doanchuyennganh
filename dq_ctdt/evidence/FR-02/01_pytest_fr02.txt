@@ -1,0 +1,14 @@
+PS E:\Nam4\DA_TTCN\dq_ctdt> python -m pytest tests\test_luat_bat_buoc.py -v -k "fr02"
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- E:\Nam4\DA_TTCN\dq_ctdt\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: E:\Nam4\DA_TTCN\dq_ctdt
+configfile: pytest.ini
+collecting ... collected 12 items / 8 deselected / 4 selected
+
+tests/test_luat_bat_buoc.py::test_fr02_so_tin_chi_sai_kieu_bi_chan PASSED [ 25%]
+tests/test_luat_bat_buoc.py::test_fr02_nam_ban_hanh_sai_kieu_bi_chan PASSED [ 50%]
+tests/test_luat_bat_buoc.py::test_fr02_ten_dai_201_ky_tu_bi_chan PASSED  [ 75%]
+tests/test_luat_bat_buoc.py::test_fr02_ten_dung_200_ky_tu_khong_bi_bat PASSED [100%]
+
+======================= 4 passed, 8 deselected in 0.24s =======================

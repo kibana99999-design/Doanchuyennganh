@@ -1,0 +1,6 @@
+﻿$env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-21.0.13.10002-hotspot"
+$env:Path = "$env:JAVA_HOME\bin;C:\tools\apache-maven-3.10.2\bin;$env:Path"
+$env:DQ_THU_MUC_DU_AN = "E:/Nam4/DA_TTCN/dq_ctdt"
+$env:DQ_PYTHON = "E:/Nam4/DA_TTCN/dq_ctdt/.venv/Scripts/python.exe"
+$env:DQ_DSN_LAB = "host=localhost port=5433 user=postgres password=lab dbname=e2_lab"
+$env:DQ_DSN_HEMIS = "host=localhost port=5433 user=postgres password=lab dbname=hemis_real"

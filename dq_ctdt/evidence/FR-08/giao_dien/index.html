@@ -1,0 +1,137 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HEMIS - Kiểm tra chất lượng dữ liệu</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="header">
+        <div>
+            <h1>HEMIS - KIỂM TRA CHẤT LƯỢNG DỮ LIỆU</h1>
+            <p>Hệ thống kiểm tra dữ liệu trước khi đóng gói và kết nối HEMIS</p>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Chọn file CSV -->
+        <section class="upload-section">
+            <div>
+                <h2>Dữ liệu kiểm tra</h2>
+                <p>Chọn file bao_cao_loi_sai.csv được xuất từ dq.py</p>
+            </div>
+
+            <input type="file" id="csvFile" accept=".csv">
+        </section>
+
+        <!-- Thống kê -->
+        <section class="stats">
+            <div class="stat-card">
+                <p>Tổng số lỗi</p>
+                <h2 id="totalErrors">0</h2>
+            </div>
+
+            <div class="stat-card danger">
+                <p>Lỗi chặn</p>
+                <h2 id="blockErrors">0</h2>
+            </div>
+
+            <div class="stat-card warning">
+                <p>Cảnh báo</p>
+                <h2 id="warningErrors">0</h2>
+            </div>
+        </section>
+
+        <!-- Trạng thái đóng gói -->
+        <section class="status-section" id="statusSection">
+            <h2>TRẠNG THÁI ĐÓNG GÓI</h2>
+            <p id="packageStatus">Chưa có dữ liệu kiểm tra</p>
+        </section>
+
+        <!-- Bộ lọc -->
+        <section class="panel">
+            <h2>Danh sách lỗi</h2>
+
+            <div class="filters">
+                <div>
+                    <label for="unitFilter">Lọc theo đơn vị</label>
+                    <select id="unitFilter">
+                        <option value="">Tất cả đơn vị</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="levelFilter">Lọc theo mức độ</label>
+                    <select id="levelFilter">
+                        <option value="">Tất cả mức độ</option>
+                        <option value="chan">Chặn</option>
+                        <option value="canh_bao">Cảnh báo</option>
+                    </select>
+                </div>
+
+                <button id="exportBtn">Xuất CSV</button>
+            </div>
+        </section>
+
+        <!-- Tổng hợp FR-08 -->
+        <section class="panel">
+            <h2>BẢNG TỔNG HỢP ĐƠN VỊ × MỨC (FR-08)</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Đơn vị</th>
+                            <th>Lỗi chặn</th>
+                            <th>Cảnh báo</th>
+                            <th>Tổng lỗi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summaryTable">
+                        <tr>
+                            <td colspan="4">Chưa có dữ liệu</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Chi tiết lỗi -->
+        <section class="panel">
+            <h2>CHI TIẾT CÁC LỖI PHÁT HIỆN</h2>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Bảng</th>
+                            <th>Nhóm luật</th>
+                            <th>Mức</th>
+                            <th>Đơn vị</th>
+                            <th>Khóa nghiệp vụ</th>
+                            <th>Mô tả</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="errorTable">
+                        <tr>
+                            <td colspan="6">Vui lòng chọn file CSV để hiển thị dữ liệu</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <footer>
+        HEMIS - Hệ thống kiểm tra chất lượng dữ liệu
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
