@@ -221,6 +221,10 @@ export default function App() {
   const [nguon, setNguon] = useState({ ma: "", tenTep: "" }); // nguồn của kết quả đang hiện
   const oTep = useRef(null);
 
+  // đóng gói (FR-09, FR-10): kết quả của lần bấm "Đóng gói" gần nhất
+  const [dangGoi, setDangGoi] = useState(false);
+  const [goi, setGoi] = useState(null);
+
   // bảng tổng hợp
   const [tdDonVi, setTdDonVi] = useState("");
   const [tdMuc, setTdMuc] = useState("");
@@ -243,7 +247,7 @@ export default function App() {
         setDsCoSo(ds);
         if (ds.length > 0) setCoSo(ds[0].ma);
       })
-      .catch((e) => setThongBaoLoi(`Không gọi được backend (đã bật máy chủ API chưa? FastAPI cổng 8000): ${e.message}`));
+      .catch((e) => setThongBaoLoi(`Không gọi được backend (đã bật backend Spring Boot cổng 8081 chưa?): ${e.message}`));
   }, []);
 
   useEffect(() => setTdTrang(1), [tdDonVi, tdMuc, tdTim]);
@@ -275,6 +279,7 @@ export default function App() {
     setDangChay(true);
     setThongBaoLoi("");
     setKq(null);
+    setGoi(null);
     setTdDonVi("");
     setTdMuc("");
     setTdTim("");
@@ -304,6 +309,30 @@ export default function App() {
       setThongBaoLoi(`Không gọi được backend: ${e.message}`);
     } finally {
       setDangChay(false);
+    }
+  }
+
+  async function dongGoi() {
+    setDangGoi(true);
+    setThongBaoLoi("");
+    setGoi(null);
+    try {
+      const res = await fetch("/api/dong-goi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ coSo: nguon.ma }),
+      });
+      const d = await res.json().catch(() => null);
+      // 202, 409, 502, 503, 500 do cổng đóng gói trả về đều có trangThai; 400 thì chỉ có thongBao
+      if (d && d.trangThai) {
+        setGoi(d);
+      } else {
+        setThongBaoLoi((d && d.thongBao) || `Lỗi ${res.status}`);
+      }
+    } catch (e) {
+      setThongBaoLoi(`Không gọi được backend: ${e.message}`);
+    } finally {
+      setDangGoi(false);
     }
   }
 
@@ -441,6 +470,33 @@ export default function App() {
             </span>
             {nguon.tenTep && <span className="ket-luan-tep">Tệp: {nguon.tenTep}</span>}
           </section>
+
+          {nguon.ma !== "tai-len" && (
+            <section className="khoi khung-dong-goi">
+              <div className="khoi-dau">
+                <h2>Đóng gói và gửi WireMock</h2>
+                <button type="button" className="nut-chinh" onClick={dongGoi} disabled={dangGoi || biChan}>
+                  {dangGoi ? <span className="quay" aria-hidden="true" /> : <Icon ten="play" />}
+                  {dangGoi ? "Đang đóng gói..." : "Đóng gói"}
+                </button>
+              </div>
+              <p className="phu">
+                {biChan
+                  ? "Còn lỗi chặn nên không thể đóng gói. Sửa dữ liệu rồi chạy kiểm tra lại."
+                  : "Đọc toàn bộ bảng, mã hóa AES-256-GCM, lưu tệp .enc rồi gửi WireMock."}
+              </p>
+              {goi && (
+                <div className={`ket-qua-goi ${goi.trangThai === "THANH_CONG" ? "ok" : "loi"}`} role="status">
+                  <strong>{goi.trangThai}</strong>
+                  <span>{goi.thongBao}</span>
+                  {goi.tep && <span>Tệp: {goi.tep}</span>}
+                  {goi.soDong > 0 && <span>Số dòng: {goi.soDong}</span>}
+                  {goi.wiremockHttp != null && <span>WireMock trả HTTP {goi.wiremockHttp}</span>}
+                  {goi.sha256 && <span className="sha">SHA-256: {goi.sha256}</span>}
+                </div>
+              )}
+            </section>
+          )}
 
           <section className="khoi">
             <div className="khoi-dau">

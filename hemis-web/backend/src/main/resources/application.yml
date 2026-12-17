@@ -15,23 +15,52 @@ dq:
   thu-muc-du-an: "${DQ_THU_MUC_DU_AN:E:/doanchuyennganh/dq_ctdt}"
   timeout-giay: 120
   # Giao diện chỉ gửi mã nguồn (lab, hemis-sach, hemis-sai); chuỗi kết nối nằm ở đây, không nhận từ client.
-  # Cả ba cùng DB e2_lab trong container e2lab (giống README). Đổi bằng DQ_DSN nếu dùng cổng/DB khác.
+  # Lab dùng DB e2_lab, hai nguồn HEMIS dùng DB hemis_ctdt_test (cùng container e2lab, cổng 5432) (giống README). Đổi bằng DQ_DSN nếu dùng cổng/DB khác.
   co-so-du-lieu:
     lab:
       nhan: "Lab: CTĐT mẫu (schema e2_lab, bộ đang nạp)"
-      dsn: "${DQ_DSN_LAB:host=localhost port=5433 user=postgres password=lab dbname=e2_lab}"
+      dsn: "${DQ_DSN_LAB:host=127.0.0.1 port=5432 user=postgres password=lab dbname=e2_lab}"
       module: ctdt
       schema: e2_lab
       rules: rules
     hemis-sach:
       nhan: "HEMIS thật (bảng public, 136 dòng)"
-      dsn: "${DQ_DSN_HEMIS:host=localhost port=5433 user=postgres password=lab dbname=hemis_real}"
+      dsn: "${DQ_DSN_HEMIS:host=127.0.0.1 port=5432 user=postgres password=lab dbname=hemis_ctdt_test}"
       module: ctdt_hemis
       schema: public
       rules: rules_hemis
     hemis-sai:
       nhan: "HEMIS bộ sai (schema e2_hemis_sai)"
-      dsn: "${DQ_DSN_HEMIS:host=localhost port=5433 user=postgres password=lab dbname=hemis_real}"
+      dsn: "${DQ_DSN_HEMIS:host=127.0.0.1 port=5432 user=postgres password=lab dbname=hemis_ctdt_test}"
       module: ctdt_hemis
       schema: "e2_hemis_sai,public"
       rules: rules_hemis
+
+# Đóng gói bằng Java (FR-09, FR-10, FR-11). Khóa AES chỉ lấy từ biến môi trường DQ_KHOA_AES, không ghi vào tệp này.
+dong-goi:
+  thu-muc-goi: "${DQ_THU_MUC_GOI:../goi_dau_ra}"          # tính từ thư mục backend
+  wiremock-url: "${DQ_WIREMOCK_URL:http://localhost:8089/hemis/goi-ctdt}"   # để trống = không gửi
+  khoa-aes: "${DQ_KHOA_AES:}"
+  db-user: "${DQ_DB_USER:postgres}"
+  db-password: "${DQ_DB_PASSWORD:lab}"                  # mật khẩu container lab, không dùng cho hệ thật
+  # Bảng được đọc toàn bộ để đóng gói; tên schema và bảng chỉ gồm chữ, số, gạch dưới.
+  bang:
+    lab:
+      jdbc-url: "jdbc:postgresql://127.0.0.1:5432/e2_lab"
+      schema: e2_lab
+      ten: chuong_trinh_dao_tao
+    hemis-sach:
+      jdbc-url: "jdbc:postgresql://127.0.0.1:5432/hemis_ctdt_test"
+      schema: public
+      ten: chuongtrinhdaotao
+    hemis-sai:
+      jdbc-url: "jdbc:postgresql://127.0.0.1:5432/hemis_ctdt_test"
+      schema: e2_hemis_sai
+      ten: chuongtrinhdaotao
+
+# Nhật ký đóng gói: bằng chứng FR-09, FR-10 (dòng bắt đầu bằng DONG_GOI)
+logging:
+  file:
+    name: ../nhat_ky/dong_goi.log
+  level:
+    vn.hemis.kiemtra: INFO

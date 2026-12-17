@@ -1,7 +1,9 @@
 # Web kiểm tra chất lượng dữ liệu CTĐT
 
 ```
-React + Vite (5173)  --/api-->  Spring Boot (8080)  --ProcessBuilder-->  python dq.py  -->  PostgreSQL (e2_lab)
+React + Vite (5173)  --/api-->  Spring Boot (8081)  --ProcessBuilder-->  python dq.py  -->  PostgreSQL
+                                          |
+                                          +--JDBC đọc toàn bộ bảng --> AES-256-GCM --> goi_dau_ra\*.enc --HTTP--> WireMock (8089)
 ```
 
 Luật vẫn là SQL trong `rules\` và `rules_hemis\` của dự án `dq_ctdt`, do `dq.py` chạy (IF-01, IF-02).
@@ -37,8 +39,8 @@ mvn spring-boot:run
 ```
 Thử API không cần giao diện:
 ```powershell
-Invoke-RestMethod http://localhost:8080/api/co-so
-Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/kiem-tra -ContentType "application/json" -Body '{"coSo":"hemis-sai"}' | ConvertTo-Json -Depth 4
+Invoke-RestMethod http://localhost:8081/api/co-so
+Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/kiem-tra -ContentType "application/json" -Body '{"coSo":"hemis-sai"}' | ConvertTo-Json -Depth 4
 ```
 
 **2. Frontend** (cửa sổ PowerShell khác)
@@ -65,6 +67,40 @@ mvn test
 
 Client chỉ gửi mã nguồn; module, schema, thư mục luật và chuỗi kết nối luôn lấy từ `application.yml`.
 
-## Chưa làm
-Đóng gói bằng Java (`DongGoiService`), mã hóa AES-256-GCM, gửi WireMock bằng `RestClient`.
-Hiện cổng đóng gói vẫn là `dong_goi_mo_phong.py` của dq_ctdt (FR-09, FR-10).
+## Đóng gói bằng Java (FR-09, FR-10, FR-11)
+
+`POST /api/dong-goi` với `{"coSo":"hemis-sach"}` chạy kiểm tra trước. Còn lỗi chặn thì dừng (HTTP 409), không tạo tệp, không gửi.
+Sạch thì đọc **toàn bộ** dòng của bảng bằng JDBC, mã hóa AES-256-GCM (định dạng tệp `DQG1` + nonce 12 byte + bản mã + thẻ 16 byte),
+lưu `goi_dau_ra\goi_<nguồn>_<thời điểm>.enc` rồi gửi WireMock. WireMock không trả 202 thì tệp bị xóa (HTTP 502).
+
+| HTTP | Trạng thái | Ý nghĩa |
+|---|---|---|
+| 202 | `THANH_CONG` | đã mã hóa, lưu tệp, WireMock trả 202 |
+| 409 | `BI_CHAN` | còn lỗi chặn, không tạo tệp, không gửi |
+| 503 | `THIEU_KHOA` | chưa đặt `DQ_KHOA_AES` hoặc khóa không đủ 32 byte |
+| 502 | `WIREMOCK_LOI` | WireMock không trả 202 hoặc địa chỉ không phải máy cục bộ; đã xóa tệp |
+| 500 | `KHONG_CHAY_DUOC` | không đọc được bảng, bảng rỗng hoặc lỗi ghi tệp |
+| 400 | | thiếu hoặc sai mã nguồn |
+
+Khóa AES (32 byte, Base64) chỉ lấy từ biến môi trường, không nằm trong mã nguồn:
+```powershell
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+[Convert]::ToBase64String($bytes) | Set-Content E:\doanchuyennganh\khoa_aes.txt   # lưu NGOÀI repo
+$env:DQ_KHOA_AES = (Get-Content E:\doanchuyennganh\khoa_aes.txt)
+```
+Bật WireMock: `cd dq_ctdt\wiremock; docker compose up -d` (cổng 8089). Nhật ký mọi bước (dòng `DONG_GOI ...`) ghi vào `nhat_ky\dong_goi.log`.
+Xem WireMock đã nhận gì: `curl.exe -s http://localhost:8089/__admin/requests`.
+Giải mã một gói để nghiệm thu (trong thư mục `backend`, sau `mvn package` hoặc `mvn test`):
+```powershell
+java -cp target\classes vn.hemis.kiemtra.GiaiMa ..\goi_dau_ra\goi_hemis-sach_xxx.enc
+```
+
+Biến môi trường dùng thêm: `DQ_DB_USER`, `DQ_DB_PASSWORD` (mặc định postgres/lab), `DQ_WIREMOCK_URL`, `DQ_THU_MUC_GOI`.
+Nguồn `hemis-sach` và `hemis-sai` dùng DB `hemis_ctdt_test`; nguồn `lab` dùng DB `e2_lab`.
+
+## API đóng gói
+
+| Đường dẫn | Việc |
+|---|---|
+| `POST /api/dong-goi` body `{"coSo":"hemis-sach"}` | kiểm tra, chặn nếu còn lỗi chặn, mã hóa và gửi WireMock (bảng trên) |
