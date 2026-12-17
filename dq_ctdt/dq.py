@@ -53,7 +53,7 @@ def thu_thap_loi(dsn, schema, rules, module):
             for khoa, don_vi, mo_ta in conn.execute(sql).fetchall():
                 loi.append({"bang": meta["bang"], "khoa_nghiep_vu": khoa, "nhom_luat": meta["nhom"],
                             "muc": meta["muc"], "don_vi": don_vi, "mo_ta": mo_ta})
-    loi.sort(key=lambda r: (r["nhom_luat"], r["khoa_nghiep_vu"]))
+    loi.sort(key=lambda r: (r["nhom_luat"], "" if r["khoa_nghiep_vu"] is None else str(r["khoa_nghiep_vu"])))   # khóa NULL vẫn sắp xếp được
     return loi
 
 def ghi_csv(f, loi):
