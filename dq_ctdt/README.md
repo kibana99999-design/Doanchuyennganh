@@ -49,14 +49,18 @@ Mở trang `bao_cao_loi.html` vừa sinh, hoặc mở `index.html` trong thư m�
 bảng tổng hợp đơn vị × mức, lọc theo đơn vị và mức, nút Xuất CSV.
 
 ## 6. Cổng đóng gói và WireMock (FR-09, FR-10)
+Cổng đóng gói chính thức là backend Java Spring Boot trong `hemis-web` (xem `hemis-web\README.md`). Cách chạy: `hemis-web\scripts\01.ps1` (WireMock), `02.ps1` (backend), `03.ps1` (giao diện), `04.ps1` (bằng chứng nghiệm thu).
+- Còn lỗi chặn: `POST /api/dong-goi` trả HTTP 409 `BI_CHAN`, không tạo tệp, không gửi WireMock.
+- Bộ sạch: tạo hai tệp `.json.enc` và `.xml.enc` (sinh từ cùng một mô hình, mã hóa AES-256-GCM, cùng mã lần chạy), WireMock trả HTTP 202 (`THANH_CONG`).
+- HTTP 202 chỉ cho thấy WireMock (máy giả) đã nhận; chưa phải hemis-platform thật xác nhận.
+
+Tệp `dong_goi_mo_phong.py` là bản mô phỏng đầu tiên bằng Python, giữ lại để đối chiếu:
+
     docker compose -f wiremock\docker-compose.yml up -d
     python dong_goi_mo_phong.py --out-dir goi_dau_ra --wiremock http://localhost:8089/hemis/goi-ctdt
     echo $LASTEXITCODE
-- Còn lỗi chặn: mã thoát `1`, không tạo gói, không gửi WireMock.
-- Bộ sạch: tạo gói, WireMock trả HTTP 202, mã thoát `0`.
-- Mã thoát khác: `2` không chạy được bộ kiểm tra, `3` gửi WireMock thất bại.
-Chưa gắn `hemis-platform` thật vì chưa có cho CTĐT; cổng này là bản mô phỏng.
 
+Mã thoát của bản mô phỏng: `0` thành công, `1` còn lỗi chặn, `2` không chạy được bộ kiểm tra, `3` gửi WireMock thất bại.
 
 ## 7. Kiểm thử
 Các test FR-06 đến FR-09 dùng bộ dữ liệu mẫu của thầy (thư mục `N04_E2_Chat_luong_du_lieu_HEMIS`).
@@ -75,7 +79,7 @@ Có đủ thư mục thì kết quả là tất cả PASSED.
 ## Cấu trúc
     rules\*.sql                 mỗi tệp một luật; dòng đầu: {bang, module, nhom, muc}
     dq.py                       bộ chạy: nạp luật, chạy, sắp xếp ổn định, ghi CSV, tổng hợp đơn vị × mức
-    dong_goi_mo_phong.py        cổng chuẩn bị gói mô phỏng (FR-09, FR-10)
+    dong_goi_mo_phong.py        bản mô phỏng đầu tiên bằng Python (cổng chính thức ở hemis-web)
     giao_dien\                  khuôn trang HTML tự sinh
     wiremock\                   WireMock giả lập nơi nhận gói
     tests\                      kiểm thử pytest

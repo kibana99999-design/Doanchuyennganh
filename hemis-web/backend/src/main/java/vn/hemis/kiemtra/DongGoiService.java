@@ -1,5 +1,6 @@
 package vn.hemis.kiemtra;
 
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -10,6 +11,10 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.time.format.DateTimeFormatter;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -67,59 +72,88 @@ public class DongGoiService {
             return new KetQuaDongGoi(maCoSo, TrangThaiGoi.THIEU_KHOA, e.getMessage(), 0, kt.soCanhBao(), null, 0, null, null);
         }
 
-        Path tep = null;
+        String maLanChay = UUID.randomUUID().toString();
+        List<Path> daTao = new ArrayList<>();   // mọi tệp của lần chạy, xóa hết nếu lỗi
         try {
-            String json = docBang.docToanBoJson(bang, cfg.dbUser(), cfg.dbPassword());
-            int soDong = demDong(json);
+            String cacDong = docBang.docToanBoJson(bang, cfg.dbUser(), cfg.dbPassword());
+            int soDong = demDong(cacDong);
             if (soDong == 0) {
                 LOG.error("DONG_GOI nguon={} bang {}.{} khong co dong nao", maCoSo, bang.schema(), bang.ten());
                 return new KetQuaDongGoi(maCoSo, TrangThaiGoi.KHONG_CHAY_DUOC,
                         "Bảng " + bang.schema() + "." + bang.ten() + " không có dòng nào để đóng gói",
                         0, kt.soCanhBao(), null, 0, null, null);
             }
-            LOG.info("DONG_GOI nguon={} buoc=2 da doc {} dong tu {}.{}", maCoSo, soDong, bang.schema(), bang.ten());
+            LOG.info("DONG_GOI nguon={} lan_chay={} buoc=2 da doc {} dong tu {}.{}",
+                    maCoSo, maLanChay, soDong, bang.schema(), bang.ten());
 
-            String ro = "{\"module\":\"ctdt\",\"nguon\":\"" + maCoSo + "\",\"thoi_diem\":\"" + LocalDateTime.now()
-                    + "\",\"chuong_trinh_dao_tao\":" + json + "}";
-            byte[] ma = maHoa.maHoa(ro.getBytes(StandardCharsets.UTF_8));
-            String sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(ma));
+            String module = maCoSo.startsWith("hemis") ? "ctdt_hemis" : "ctdt";
+            ObjectNode moHinh = TaoPayload.taoMoHinh(maLanChay, module, maCoSo, OffsetDateTime.now().toString(), cacDong);
+            byte[] maJson = maHoa.maHoa(TaoPayload.taoJson(moHinh));
+            byte[] maXml = maHoa.maHoa(TaoPayload.taoXml(moHinh));
+            String shaJson = sha256(maJson);
+            String shaXml = sha256(maXml);
 
             Path thuMuc = Path.of(cfg.thuMucGoi() == null || cfg.thuMucGoi().isBlank() ? "goi_dau_ra" : cfg.thuMucGoi());
             Files.createDirectories(thuMuc);
-            String ten = "goi_" + maCoSo + "_"
-                    + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS")) + ".enc";
-            tep = thuMuc.resolve(ten);
-            Files.write(tep, ma);
-            LOG.info("DONG_GOI nguon={} buoc=3 da ma hoa AES-256-GCM tep={} byte={} sha256={}", maCoSo, ten, ma.length, sha);
+            String goc = "goi_" + maCoSo + "_"
+                    + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss_SSS"))
+                    + "_" + maLanChay.substring(0, 8);
+            String tenJson = goc + ".json.enc";
+            String tenXml = goc + ".xml.enc";
+            Path tamJson = thuMuc.resolve(tenJson + ".tmp");
+            Path tamXml = thuMuc.resolve(tenXml + ".tmp");
+            daTao.add(tamJson);
+            Files.write(tamJson, maJson);
+            daTao.add(tamXml);
+            Files.write(tamXml, maXml);
+            LOG.info("DONG_GOI nguon={} lan_chay={} buoc=3 da ma hoa json_sha256={} xml_sha256={}",
+                    maCoSo, maLanChay, shaJson, shaXml);
 
             Integer http = null;
             if (cfg.wiremockUrl() == null || cfg.wiremockUrl().isBlank()) {
                 LOG.info("DONG_GOI nguon={} bo qua buoc gui vi chua cau hinh wiremock-url", maCoSo);
             } else {
-                http = guiWireMock(cfg.wiremockUrl(), maCoSo, ma, soDong, sha);
-                LOG.info("DONG_GOI nguon={} buoc=4 gui WireMock {} -> HTTP {}", maCoSo, cfg.wiremockUrl(), http);
+                http = guiWireMock(cfg.wiremockUrl(), maCoSo, maLanChay, maJson, maXml, soDong, shaJson, shaXml);
+                LOG.info("DONG_GOI nguon={} lan_chay={} buoc=4 gui WireMock {} -> HTTP {}",
+                        maCoSo, maLanChay, cfg.wiremockUrl(), http);
                 if (http != 202) {
-                    Files.deleteIfExists(tep);
-                    LOG.error("DONG_GOI nguon={} WIREMOCK_LOI HTTP {}: da xoa tep {}", maCoSo, http, ten);
+                    xoa(daTao);
+                    LOG.error("DONG_GOI nguon={} lan_chay={} WIREMOCK_LOI HTTP {}: da xoa tep", maCoSo, maLanChay, http);
                     return new KetQuaDongGoi(maCoSo, TrangThaiGoi.WIREMOCK_LOI,
                             "WireMock trả HTTP " + http + " (hoặc địa chỉ bị từ chối), đã xóa tệp gói",
-                            0, kt.soCanhBao(), null, soDong, http, sha);
+                            0, kt.soCanhBao(), null, soDong, http, shaJson, maLanChay, null);
                 }
             }
-            LOG.info("DONG_GOI nguon={} THANH_CONG tep={} so_dong={}", maCoSo, ten, soDong);
-            return new KetQuaDongGoi(maCoSo, TrangThaiGoi.THANH_CONG, "Đã đóng gói, mã hóa AES-256-GCM và gửi WireMock",
-                    0, kt.soCanhBao(), ten, soDong, http, sha);
+            daTao.add(thuMuc.resolve(tenJson));
+            Files.move(tamJson, thuMuc.resolve(tenJson));
+            daTao.add(thuMuc.resolve(tenXml));
+            Files.move(tamXml, thuMuc.resolve(tenXml));
+            LOG.info("DONG_GOI nguon={} lan_chay={} THANH_CONG json={} xml={} so_dong={}",
+                    maCoSo, maLanChay, tenJson, tenXml, soDong);
+            return new KetQuaDongGoi(maCoSo, TrangThaiGoi.THANH_CONG,
+                    cfg.wiremockUrl() == null || cfg.wiremockUrl().isBlank()
+                            ? "Đã đóng gói JSON và XML, mã hóa AES-256-GCM (không gửi)"
+                            : "Đã đóng gói JSON và XML, mã hóa AES-256-GCM và gửi WireMock",
+                    0, kt.soCanhBao(), tenJson, soDong, http, shaJson, maLanChay, tenXml);
         } catch (Exception e) {
-            try {
-                if (tep != null) {
-                    Files.deleteIfExists(tep);
-                }
-            } catch (Exception ignore) {
-                // tệp dở dang còn sót lại không đổi kết quả báo cáo
-            }
-            LOG.error("DONG_GOI nguon={} KHONG_CHAY_DUOC {}", maCoSo, e.toString());
+            xoa(daTao);
+            LOG.error("DONG_GOI nguon={} lan_chay={} KHONG_CHAY_DUOC {}", maCoSo, maLanChay, e.toString());
             return new KetQuaDongGoi(maCoSo, TrangThaiGoi.KHONG_CHAY_DUOC, "Lỗi khi đóng gói: " + e.getMessage(),
-                    0, kt.soCanhBao(), null, 0, null, null);
+                    0, kt.soCanhBao(), null, 0, null, null, maLanChay, null);
+        }
+    }
+
+    private static String sha256(byte[] du) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(du));
+    }
+
+    private static void xoa(List<Path> cacTep) {
+        for (Path p : cacTep) {
+            try {
+                Files.deleteIfExists(p);
+            } catch (Exception e) {
+                LOG.error("DONG_GOI khong xoa duoc tep {}: {}", p, e.toString());
+            }
         }
     }
 
@@ -150,7 +184,8 @@ public class DongGoiService {
     }
 
     /** NFR-02: chỉ gửi tới máy cục bộ (WireMock). Trả mã HTTP, hoặc -1 nếu địa chỉ bị từ chối hoặc không gửi được. */
-    int guiWireMock(String url, String maCoSo, byte[] ma, int soDong, String sha) {
+    int guiWireMock(String url, String maCoSo, String maLanChay, byte[] maJson, byte[] maXml,
+            int soDong, String shaJson, String shaXml) {
         try {
             URI uri = URI.create(url);
             if (uri.getHost() == null || !HOST_CHO_PHEP.contains(uri.getHost())) {
@@ -159,8 +194,10 @@ public class DongGoiService {
             }
             // khóa chuong_trinh_dao_tao để khớp mapping wiremock/mappings/goi_ctdt.json
             String body = "{\"nguon\":\"" + maCoSo + "\",\"chuong_trinh_dao_tao\":{\"ma_hoa\":\"AES-256-GCM\","
-                    + "\"dinh_dang\":\"DQG1\",\"so_dong\":" + soDong + ",\"sha256\":\"" + sha + "\","
-                    + "\"goi_base64\":\"" + Base64.getEncoder().encodeToString(ma) + "\"}}";
+                    + "\"dinh_dang\":\"DQG1\",\"so_dong\":" + soDong + ",\"sha256\":\"" + shaJson + "\","
+                    + "\"ma_lan_chay\":\"" + maLanChay + "\",\"sha256_xml\":\"" + shaXml + "\","
+                    + "\"xml_base64\":\"" + Base64.getEncoder().encodeToString(maXml) + "\","
+                    + "\"goi_base64\":\"" + Base64.getEncoder().encodeToString(maJson) + "\"}}";
             HttpRequest req = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(15))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8)).build();

@@ -108,7 +108,8 @@ class DongGoiServiceTest {
         assertEquals(2, kq.soDong());
         assertEquals(202, kq.wiremockHttp());
         assertTrue(kq.tep().endsWith(".enc"));
-        assertEquals(1, soTep(thuMucGoi));
+        assertEquals(2, soTep(thuMucGoi));
+        assertTrue(kq.tepXml().endsWith(".xml.enc"));
 
         // tệp giải mã được và chứa đủ dữ liệu
         byte[] ro = new AesGcm(AesGcmTest.KHOA).giaiMa(Files.readAllBytes(thuMucGoi.resolve(kq.tep())));
@@ -156,7 +157,7 @@ class DongGoiServiceTest {
         String khoa = "\"chuong_trinh_dao_tao\":";
         assertEquals(roA.substring(roA.indexOf(khoa)), roB.substring(roB.indexOf(khoa)));
         assertFalse(a.sha256().equals(b.sha256()));
-        assertEquals(2, soTep(thuMucGoi));
+        assertEquals(4, soTep(thuMucGoi));
     }
 
     // ---------- ca biên ----------
@@ -230,7 +231,7 @@ class DongGoiServiceTest {
         var kq = dichVu(kt, AesGcmTest.KHOA, "", (b, u, p) -> HAI_DONG).dongGoi("hemis-sach");
         assertEquals(TrangThaiGoi.THANH_CONG, kq.trangThai());
         assertNull(kq.wiremockHttp());
-        assertEquals(1, soTep(thuMucGoi));
+        assertEquals(2, soTep(thuMucGoi));
         assertEquals(0, thanDaNhan.size());
     }
 

@@ -325,7 +325,7 @@ export default function App() {
       const d = await res.json().catch(() => null);
       // 202, 409, 502, 503, 500 do cổng đóng gói trả về đều có trangThai; 400 thì chỉ có thongBao
       if (d && d.trangThai) {
-        setGoi(d);
+        setGoi({ ...d, http: res.status });
       } else {
         setThongBaoLoi((d && d.thongBao) || `Lỗi ${res.status}`);
       }
@@ -475,21 +475,24 @@ export default function App() {
             <section className="khoi khung-dong-goi">
               <div className="khoi-dau">
                 <h2>Đóng gói và gửi WireMock</h2>
-                <button type="button" className="nut-chinh" onClick={dongGoi} disabled={dangGoi || biChan}>
+                <button type="button" className="nut-chinh" onClick={dongGoi} disabled={dangGoi}>
                   {dangGoi ? <span className="quay" aria-hidden="true" /> : <Icon ten="play" />}
                   {dangGoi ? "Đang đóng gói..." : "Đóng gói"}
                 </button>
               </div>
               <p className="phu">
                 {biChan
-                  ? "Còn lỗi chặn nên không thể đóng gói. Sửa dữ liệu rồi chạy kiểm tra lại."
+                  ? "Còn lỗi chặn. Vẫn bấm Đóng gói được: backend kiểm tra lại, từ chối (HTTP 409) và không tạo tệp, không gửi WireMock."
                   : "Đọc toàn bộ bảng, mã hóa AES-256-GCM, lưu tệp .enc rồi gửi WireMock."}
               </p>
               {goi && (
                 <div className={`ket-qua-goi ${goi.trangThai === "THANH_CONG" ? "ok" : "loi"}`} role="status">
-                  <strong>{goi.trangThai}</strong>
+                  <strong>{goi.trangThai === "BI_CHAN" ? `BỊ CHẶN (HTTP ${goi.http})` : goi.trangThai}</strong>
                   <span>{goi.thongBao}</span>
-                  {goi.tep && <span>Tệp: {goi.tep}</span>}
+                  <span>API trả HTTP {goi.http}</span>
+                  {goi.maLanChay && <span>Mã lần chạy: {goi.maLanChay}</span>}
+                  {goi.tep && <span>Tệp JSON: {goi.tep}</span>}
+                  {goi.tepXml && <span>Tệp XML: {goi.tepXml}</span>}
                   {goi.soDong > 0 && <span>Số dòng: {goi.soDong}</span>}
                   {goi.wiremockHttp != null && <span>WireMock trả HTTP {goi.wiremockHttp}</span>}
                   {goi.sha256 && <span className="sha">SHA-256: {goi.sha256}</span>}

@@ -10,7 +10,15 @@ public record KetQuaDongGoi(
         String tep,
         int soDong,
         Integer wiremockHttp,
-        String sha256) {
+        String sha256,
+        String maLanChay,
+        String tepXml) {
+
+    /** Dùng cho các kết quả dừng trước khi tạo gói. */
+    public KetQuaDongGoi(String coSo, TrangThaiGoi trangThai, String thongBao, int soChan, int soCanhBao,
+            String tep, int soDong, Integer wiremockHttp, String sha256) {
+        this(coSo, trangThai, thongBao, soChan, soCanhBao, tep, soDong, wiremockHttp, sha256, null, null);
+    }
 
     public enum TrangThaiGoi {
         THANH_CONG,        // đã mã hóa, lưu tệp và WireMock trả 202
