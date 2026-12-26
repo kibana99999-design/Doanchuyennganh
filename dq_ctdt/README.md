@@ -49,7 +49,7 @@ Mở trang `bao_cao_loi.html` vừa sinh, hoặc mở `index.html` trong thư m�
 bảng tổng hợp đơn vị × mức, lọc theo đơn vị và mức, nút Xuất CSV.
 
 ## 6. Cổng đóng gói và WireMock (FR-09, FR-10)
-Cổng đóng gói chính thức là backend Java Spring Boot trong `hemis-web` (xem `hemis-web\README.md`). Cách chạy: `hemis-web\scripts\01.ps1` (WireMock), `02.ps1` (backend), `03.ps1` (giao diện), `04.ps1` (bằng chứng nghiệm thu).
+Cổng đóng gói chính thức là backend Java Spring Boot trong `hemis-web` (xem `hemis-web\README.md`).Cách chạy: khởi động WireMock (docker compose up -d trong dq_ctdt\wiremock), backend (mvn spring-boot:run trong hemis-web\backend) và giao diện (npm run dev trong hemis-web\frontend), rồi mở http://localhost:5173. 
 - Còn lỗi chặn: `POST /api/dong-goi` trả HTTP 409 `BI_CHAN`, không tạo tệp, không gửi WireMock.
 - Bộ sạch: tạo hai tệp `.json.enc` và `.xml.enc` (sinh từ cùng một mô hình, mã hóa AES-256-GCM, cùng mã lần chạy), WireMock trả HTTP 202 (`THANH_CONG`).
 - HTTP 202 chỉ cho thấy WireMock (máy giả) đã nhận; chưa phải hemis-platform thật xác nhận.
